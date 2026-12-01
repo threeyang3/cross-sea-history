@@ -2,7 +2,7 @@
 
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { ArrowRight, ArrowUpRight, BookOpen, ChevronLeft, ChevronRight, Compass, Expand, Filter, List, MapPin, Minus, MoveHorizontal, NotebookPen, Plus, Search, Star, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BookOpen, ChevronLeft, ChevronRight, CircleHelp, Compass, Expand, Filter, List, MapPin, Minus, MoveHorizontal, NotebookPen, Plus, Search, Star, X } from 'lucide-react';
 import type { Lang, Pair } from './content-types';
 import { pair as p } from './content-types';
 import { getAsset, getLesson } from './content';
@@ -58,6 +58,7 @@ export function TimelineExplorer({lang,track,initialEventId='',onTrackChange,onS
  const [helpOpen,setHelpOpen]=useState(false);
  const [selectedId,setSelectedId]=useState(initialEventId);
  const [detailOpen,setDetailOpen]=useState(false);
+ const [readerFullscreen,setReaderFullscreen]=useState(false);
  const [clusterChoice,setClusterChoice]=useState<HistoricalEvent[]>([]);
  const [plotWidth,setPlotWidth]=useState(760);
  const plot=useRef<HTMLDivElement>(null);
@@ -201,7 +202,7 @@ export function TimelineExplorer({lang,track,initialEventId='',onTrackChange,onS
    <select aria-label={tx('按时代跳转','時代を選ぶ')} value={periodId} onChange={e=>applyPeriod(e.target.value)}>{periodId==='custom'&&<option value="custom">{rangeLabel}</option>}{periods.map(period=><option key={period.id} value={period.id}>{t(period.title)} · {formatYear(period.start)}–{formatYear(period.end)}</option>)}</select>
    <label className="atlas-search"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={tx('找事件、人物、地点或年份…','出来事・人物・場所・年代を検索…')} aria-label={tx('搜索时间线','年表を検索')}/>{query&&<button aria-label={tx('清空搜索','検索を消去')} onClick={()=>setQuery('')}><X size={15}/></button>}</label>
    <details className="compact-atlas-filter"><summary><Filter size={16}/>{tx('筛选','絞り込み')}{(category!=='all'||featuredOnly)&&<i className="filter-active"/>}</summary><div className="compact-filter-panel"><button className={'famous-filter '+(featuredOnly?'active':'')} aria-pressed={featuredOnly} onClick={()=>setFeaturedOnly(v=>!v)}><Star size={15}/>{tx('只看关键事件','重要な出来事')}</button><div className="atlas-mode" aria-label={tx('时间线呈现方式','年表の表示方法')}><button aria-pressed={mode==='axis'} onClick={()=>setMode('axis')}><MoveHorizontal size={16}/>{tx('时间图谱','時間軸')}</button><button aria-pressed={mode==='cards'} onClick={()=>setMode('cards')}><List size={16}/>{tx('编年卡片','年代順カード')}</button></div><div className="atlas-categories" aria-label={tx('按主题筛选','テーマで絞り込む')}><button aria-pressed={category==='all'} onClick={()=>setCategory('all')}><Filter size={13}/>{tx('全部主题','すべて')}</button>{categoryOrder.map(id=><button key={id} aria-pressed={category===id} onClick={()=>setCategory(id)}><i style={{background:categoryInfo[id].dark}}/>{t(categoryInfo[id].title)} · {events.filter(e=>e.category===id&&intersects(e,range)&&(!featuredOnly||e.featured)&&(!query.trim()||eventSearchText(e).includes(query.trim().toLocaleLowerCase()))).length}</button>)}</div>{(query||category!=='all'||featuredOnly)&&<button className="text-button" onClick={resetFilters}>{tx('清除筛选','絞り込みを解除')}</button>}</div></details>
-   <button className="icon-button" aria-label={tx('时间线帮助','年表のヘルプ')} title={tx('时间线帮助','年表のヘルプ')} onClick={()=>setHelpOpen(true)}>?</button>
+   <button className="icon-button" aria-label={tx('时间线帮助','年表のヘルプ')} title={tx('时间线帮助','年表のヘルプ')} onClick={()=>setHelpOpen(true)}><CircleHelp size={18}/></button>
   </div>
   {mode==='axis'?<div className="atlas-workbench">
    <div className="atlas-chart-column">
@@ -225,6 +226,6 @@ export function TimelineExplorer({lang,track,initialEventId='',onTrackChange,onS
   }):<div className="atlas-empty"><h3>{tx('没有匹配的事件','該当する出来事がありません')}</h3><button className="button secondary" onClick={()=>{resetFilters();applyPeriod('all');}}>{tx('显示全部事件','すべて表示')}</button></div>}</div>}
   {helpOpen&&<Dialog title={tx('如何阅读时间线','年表の読み方')} onClose={()=>setHelpOpen(false)}><section className="timeline-reading-guide"><div><h2>{tx('年代，是理解的起点。','年代は、理解の出発点。')}</h2></div><div><p>{tx('本版收录精选节点，最晚至2008年。它提供继续学习的线索；可以按主题或关键词寻找事件。','この版は2008年までの出来事を選んで収録しています。学びを広げる手がかりとして、テーマや言葉から探してみましょう。')}</p><p>{tx('朝代与时期是导航分段，存在重叠，也不等于固定疆域。图上事件按年份比例定位；相近节点会合并，放大即可展开。','時代区分は移動のための目安です。重なりがあり、固定した領域を示しません。時間軸は年数に比例し、近い項目はまとめて表示します。')}</p><p>{tx('“约”和时间范围保留材料的精度。条目之间的先后、接近，不直接代表因果。每一项都可以回到资料继续核对。','「頃」や期間の表示は資料の精度を保つためです。前後関係や時間的な近さだけで因果は決まりません。各項目の出典で確かめられます。')}</p><a href="https://www.allhistory.com/" target="_blank" rel="noreferrer">{tx('界面参考：全历史的时代导航与事件卡片','表示の参考：全歴史の時代ナビゲーションと出来事カード')}<ArrowUpRight size={13}/></a></div></section></Dialog>}
   {clusterChoice.length>0&&<Dialog title={tx('同一时段的事件','同じ時期の出来事')} onClose={()=>setClusterChoice([])} className="timeline-cluster-dialog"><p>{tx('选择一件事，读它的背景、影响与出处。','出来事を選んで、背景・意味・出典を読みましょう。')}</p><div className="cluster-choices">{clusterChoice.map(event=><button key={event.id} onClick={()=>{setClusterChoice([]);openEvent(event);}}><span>{t(event.date)}</span><strong>{t(event.title)}</strong><ArrowRight size={17}/></button>)}</div></Dialog>}
-  {detailOpen&&readingEvent&&<Dialog title={t(readingEvent.title)} onClose={()=>setDetailOpen(false)} className="history-reader-dialog"><Suspense fallback={<p className="route-loading" role="status">{tx('正在打开专题…','記事を読み込み中…')}</p>}><EventArticleReader key={readingEvent.id} event={readingEvent} lang={lang} related={related} previous={events[readingIndex-1]} next={events[readingIndex+1]} onClose={()=>setDetailOpen(false)} onLanguageChange={onLanguageChange} onNavigate={event=>event.track===track?openEvent(event):onTrackChange(event.track,event.id)} onOpenLesson={onOpenLesson} onQuestion={onQuestion}/></Suspense></Dialog>}
+  {detailOpen&&readingEvent&&<Dialog title={t(readingEvent.title)} onClose={()=>{setDetailOpen(false);setReaderFullscreen(false);}} className={'history-reader-dialog'+(readerFullscreen?' is-fullscreen':'')}><Suspense fallback={<p className="route-loading" role="status">{tx('正在打开专题…','記事を読み込み中…')}</p>}><EventArticleReader key={readingEvent.id} event={readingEvent} lang={lang} related={related} previous={events[readingIndex-1]} next={events[readingIndex+1]} fullscreen={readerFullscreen} onToggleFullscreen={()=>setReaderFullscreen(v=>!v)} onClose={()=>{setDetailOpen(false);setReaderFullscreen(false);}} onLanguageChange={onLanguageChange} onNavigate={event=>event.track===track?openEvent(event):onTrackChange(event.track,event.id)} onOpenLesson={onOpenLesson} onQuestion={onQuestion}/></Suspense></Dialog>}
  </section>;
 }

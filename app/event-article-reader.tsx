@@ -24,12 +24,14 @@ function ReaderTocEntries({sections,activeId,lang,onJump}:{sections:{id:string;t
   return <>{sections.map((section,index)=><button key={section.id} type="button" aria-current={activeId===section.id?'location':undefined} onClick={()=>onJump(section.id)}><small>{String(index+1).padStart(2,'0')}</small><span>{choose(section.title,lang)}</span></button>)}</>;
 }
 
-export function EventArticleReader({ event, lang, related, previous, next, onClose, onLanguageChange, onNavigate, onOpenLesson, onQuestion }: {
+export function EventArticleReader({ event, lang, related, previous, next, fullscreen = false, onToggleFullscreen, onClose, onLanguageChange, onNavigate, onOpenLesson, onQuestion }: {
   event: HistoricalEvent;
   lang: Lang;
   related: HistoricalEvent[];
   previous?: HistoricalEvent;
   next?: HistoricalEvent;
+  fullscreen?: boolean;
+  onToggleFullscreen?: () => void;
   onClose: () => void;
   onLanguageChange: (lang: Lang) => void;
   onNavigate: (event: HistoricalEvent) => void;
@@ -161,6 +163,7 @@ export function EventArticleReader({ event, lang, related, previous, next, onClo
       <span className="reader-mode"><BookOpen size={14} />{tx('专题阅读', 'テーマを読む')}</span>
       <button className="reader-toc-toggle" type="button" ref={tocToggle} aria-controls="reader-mobile-toc" aria-expanded={tocOpen} disabled={!sections.length} onClick={()=>setTocOpen(open=>!open)}><List size={17}/>{tx('目录','目次')}</button>
       <div className="reader-languages" aria-label={tx('阅读语言', '表示言語')}><Languages size={15} />{(['zh', 'ja', 'bi'] as const).map(value => <button key={value} aria-pressed={lang === value} onClick={() => onLanguageChange(value)}>{value === 'zh' ? '中文' : value === 'ja' ? '日本語' : tx('对照','対照')}</button>)}</div>
+      {onToggleFullscreen&&<button type="button" className="reader-fullscreen-toggle" onClick={onToggleFullscreen} aria-pressed={fullscreen} aria-label={fullscreen?tx('退出全屏阅读','全画面を終了'):tx('全屏阅读','全画面で読む')} title={fullscreen?tx('退出全屏阅读','全画面を終了'):tx('全屏阅读','全画面で読む')}>{fullscreen?<Minimize2 size={16}/>:<Maximize2 size={16}/>}</button>}
       {returnCitation&&<button type="button" className="reader-citation-return" onClick={returnFromCitation} title={tx('返回引用处','引用箇所に戻る')} aria-label={tx('返回引用处','引用箇所に戻る')}><ArrowLeft size={15}/><span>{tx('引用','引用')}</span></button>}
       <div className="reader-progress" role="progressbar" aria-label={tx('正文滚动位置','本文のスクロール位置')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={position.progress}><span style={{width:position.progress+'%'}}/></div>
       <nav id="reader-mobile-toc" ref={mobileToc} hidden={!tocOpen} className="reader-mobile-toc" aria-label={tx('本文目录','目次')}>{tocOpen&&<ReaderTocEntries sections={sections} activeId={position.activeId} lang={lang} onJump={jump}/>}</nav>
